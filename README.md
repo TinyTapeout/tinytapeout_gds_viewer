@@ -13,7 +13,7 @@ Finally, run `npm start` to start the development server. Go to http://localhost
 ## ASAP7 layouts
 
 Open http://localhost:5173/?pdk=asap7, then drop a GDS file into the viewer or use
-the file picker. The legacy query parameter `?process=ASAP7` also selects this preset.
+the file picker.
 For a hosted file, use `?pdk=asap7&url=<URL-encoded-GDS-URL>`; the file server must
 allow cross-origin requests when it is on a different origin.
 
