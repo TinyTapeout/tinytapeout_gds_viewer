@@ -660,7 +660,6 @@ PDK_LAYERS['ihp-sg13cmos5l'] = [
 ];
 
 export const legacyProcessToPDK = {
-  ASAP7: 'asap7',
   SKY130: 'sky130A',
   SG13G2: 'ihp-sg13g2',
   GF180MCU: 'gf180mcuD',
