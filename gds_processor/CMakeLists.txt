@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 project(GDS_wasm)
 
-
+set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/../src)
 
 # QHULL
 set(BUILD_SHARED_LIBS OFF)
@@ -25,3 +25,8 @@ set_target_properties(gds_processor PROPERTIES
 )
 # install(TARGETS gds_processor RUNTIME DESTINATION ${CMAKE_SOURCE_DIR}/public/gds_explorer)
 
+# disable library versioning for install, and copy only libqhull_r.so
+# keeps the repo clean, and free of symlinks
+set_property(TARGET qhull_r PROPERTY VERSION)
+set_property(TARGET qhull_r PROPERTY SOVERSION)
+install(TARGETS qhull_r LIBRARY NAMELINK_ONLY DESTINATION ${CMAKE_SOURCE_DIR}/../src)
