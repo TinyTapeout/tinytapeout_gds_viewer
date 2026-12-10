@@ -26,7 +26,7 @@
     "husky": "^9.0.7",
     "lint-staged": "^15.2.0",
     "prettier": "^3.2.4",
-    "vite": "^3.2.2"
+    "vite": "^8.0.0"
   },
   "lint-staged": {
     "**/*.{ts,tsx}": [
