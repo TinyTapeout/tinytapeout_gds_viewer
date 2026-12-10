@@ -698,8 +698,7 @@ void triangulate(Array<Polygon *> &polygons, GrowBuffer<POSITIONS_TYPE> &positio
 
             CDT::Triangulation<double> cdt(
                 CDT::detail::defaults::vertexInsertionOrder,
-                // CDT::IntersectingConstraintEdges::TryResolve,
-                CDT::IntersectingConstraintEdges::NotAllowed,
+                CDT::IntersectingConstraintEdges::TryResolve,
                 CDT::detail::defaults::minDistToConstraintEdge);
 
             CDT::DuplicatesInfo dup_info;
