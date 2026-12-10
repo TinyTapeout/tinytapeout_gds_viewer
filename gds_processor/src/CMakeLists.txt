@@ -26,6 +26,6 @@ set_target_properties(gds_processor PROPERTIES
     -s USE_ZLIB -s WASM=1 \
     -s FORCE_FILESYSTEM=1 \
     -s EXPORTED_FUNCTIONS='[\"_addProcessLayer\", \"_processGDS\", \"_processCells\", \"_malloc\", \"_free\"]' \
-    -s EXPORTED_RUNTIME_METHODS='[\"ccall\",\"FS\"]' "
+    -s EXPORTED_RUNTIME_METHODS='[\"ccall\",\"FS\",\"HEAPF32\", \"HEAP32\"]'"
 )
 
