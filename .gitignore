@@ -1,3 +1,4 @@
 node_modules
 dist
 gds_processor/build_release
+.vscode/settings.json

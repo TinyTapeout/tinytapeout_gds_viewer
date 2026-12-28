@@ -5,6 +5,7 @@ import Stats from 'three/examples/jsm/libs/stats.module.js';
 import { WORKER_MSG_TYPE } from './defines.js';
 import { GDS } from './GDS_data.js';
 import { legacyProcessToPDK, PDK_LAYERS } from './pdk_layers.js';
+import { createExtras } from './viewer_extras.js';
 
 // We can't load HTTP resources anyway, so let's just assume HTTPS
 function toHttps(url) {
@@ -131,6 +132,9 @@ let guiLayersFolder,
 
 let viewSettings, performanceSettings, experimentalSettings;
 
+// Camera controls / filters / export (see viewer_extras.js)
+let extras = null;
+
 // Debug FPS stats
 let show_fps_stats = false;
 let fps_stats = new Stats();
@@ -247,6 +251,50 @@ function init() {
     layers_visibility: [],
     instances: [],
   };
+
+  extras = createExtras({
+    getScene: () => scene,
+    getCamera: () => camera,
+    getRenderer: () => renderer,
+    getControls: () => cameraControls,
+    rebuildControls: (target) => {
+      if (cameraControls) cameraControls.dispose();
+      createCameraControls(target);
+    },
+    getRootGroup: () => scene_root_group,
+    getBounds: () => {
+      if (!GDS.root_node || !GDS.root_node.scene_bounding_box) return null;
+      const box = GDS.root_node.scene_bounding_box.clone();
+      if (box.isEmpty()) return null;
+      // "Separate layers" lifts each layer by level * its visual order
+      box.max.z +=
+        experimental_separate_layers_level * Math.max(0, Object.keys(GDS.layers).length - 1);
+      return box;
+    },
+    getAntialias: () => performanceSettings.antialias,
+    isBWMode: () => experimental_bw_mode_on,
+    stopCameraAnimation: () => {
+      cameraAnimmation.animate = false;
+    },
+    getDesignName: () =>
+      (GDS.root_node && (GDS.root_node.instance_name || GDS.root_node.cell_name)) || 'design',
+    // Hide selection box / highlight / section box so they don't end up in exports.
+    prepareExport: () => {
+      const hidden = [];
+      for (const obj of [selection_helper, section_renderer_box_helper]) {
+        if (obj && obj.visible) {
+          obj.visible = false;
+          hidden.push(obj);
+        }
+      }
+      const prev_selection = selected_object;
+      if (prev_selection) turnOffHighlight();
+      return () => {
+        hidden.forEach((obj) => (obj.visible = true));
+        if (prev_selection) highlightObject(prev_selection);
+      };
+    },
+  });
 
   init3D();
 
@@ -500,6 +548,9 @@ function initGUI() {
   let guiViewSettings = gui.addFolder('View Settings');
   guiViewSettings.open();
 
+  // Camera and Filters / Shaders folders (Export is added at the bottom)
+  extras.initGui(gui);
+
   guiLayersFolder = gui.addFolder('Layers');
   guiLayersFolder.open();
 
@@ -606,6 +657,9 @@ function initGUI() {
     .onChange(function (new_value) {
       experimental_separate_layers_target = new_value;
     });
+
+  // Export goes last, below Experimental
+  extras.initExportGui(gui);
 }
 
 function updateGuiAfterLoad() {
@@ -745,15 +799,11 @@ function animate() {
     }
   }
 
-  // B&W mode
-  if (!experimental_bw_mode_on) {
-    scene.background = new THREE.Color(0x606060);
-  } else {
-    scene.background = new THREE.Color(0);
-  }
+  // Background (viewer default / black / transparent / custom), camera GUI sync
+  extras.beginFrame();
 
-  // Main render
-  renderer.render(scene, camera);
+  // Main render (goes through the filter/shader pipeline when one is active)
+  extras.renderView();
 
   // Section view
   if (experimental_show_section_on) {
@@ -1155,11 +1205,13 @@ function setCameraPositionForFitInView(bounding_box, target_camera) {
 
 function resetRenderer() {
   if (renderer != undefined) {
+    if (extras) extras.releaseGpu();
     document.body.removeChild(document.getElementById('MAIN_RENDERER'));
     renderer.dispose();
   }
 
   renderer = new THREE.WebGLRenderer({
+    alpha: true, // needed for transparent exports / backgrounds
     antialias: performanceSettings.antialias,
     logarithmicDepthBuffer: performanceSettings.logarithmicDepthBuffer,
   });
@@ -1186,6 +1238,9 @@ window.onresize = function () {
 
 function initWindowEvents() {
   window.onkeyup = function (event) {
+    // Don't trigger viewer shortcuts while typing in the GUI (camera values, colours, ...)
+    const tag = event.target && event.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     switch (event.key) {
       case '1':
         setFillerCellsVisibility(!viewSettings.filler_cells);
@@ -1518,4 +1573,6 @@ function buildScene(node, reset_camera = true) {
   viewSettings.filler_cells = true;
   viewSettings.top_cell_geometry = true;
   buildInstancesNamesFolder(viewSettings.instances['_ SORT_BY _'], true);
+
+  extras.onSceneBuilt();
 }
